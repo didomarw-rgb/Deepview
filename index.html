@@ -366,6 +366,7 @@
         <button class="dv-preset" data-preset="retroceso">Fuerte en retroceso</button>
         <button class="dv-preset" data-preset="emergente">Líder emergente</button>
         <button class="dv-preset" data-preset="rezagada">Rezagada girando</button>
+        <button class="dv-preset" data-preset="temprano" title="Al menos un 25% bajo máximos · precio sobre la SMA20 y SMA20 subiendo · RS de 1 mes mejor que el de 6">Giro temprano</button>
         <button class="dv-preset" data-preset="fund">Líder + fundamentales</button>
         <button class="dv-preset" data-preset="mm200" title="Máx. +3% por encima de la MM200 · rentables · BPA trimestral y anual de doble dígito · 10 mejores por RS">En la MM200 + BPA</button>
         <button class="dv-preset" data-preset="plantilla">Plantilla de tendencia</button>
@@ -627,12 +628,23 @@ function vcpCell(r){
   return '<span style="color:var(--dim)">-</span>';
 }
 
+// Misma regla que alertas.py: si cambias una, cambia la otra.
+function giroTemprano(r){
+  const p=r.s.p, n=p.length;
+  if(n<23) return false;
+  let hoy=0, antes=0;
+  for(let i=0;i<20;i++){ hoy+=p[n-1-i]; antes+=p[n-4-i]; }
+  hoy/=20; antes/=20;
+  return r.pctFromHigh<=-25 && r.pctFromLow>=5 && r.rs1m>r.rs6m && p[n-1]>hoy && hoy>antes;
+}
+
 function applyPreset(rows){
   switch(state.preset){
     case "lideres":   return rows.filter(r=>r.rs>=90 && r.trendOK);
     case "retroceso": return rows.filter(r=> r.rs>=80 && r.crit[1].ok && r.crit[2].ok && r.s.facts.ma200last!=null && r.px>r.s.facts.ma200last && r.pctFromHigh<=-7 && r.pctFromHigh>=-25);
     case "emergente": return rows.filter(r=>{ const n=r.s.p.length; const rsBO=r.s.rsHigh.some(i=>i>=n-10); return rsBO && r.pctFromHigh<=-3 && r.rs>=70 && r.s.facts.ma50last!=null && r.px>r.s.facts.ma50last; });
     case "rezagada":  return rows.filter(r=> r.pctFromHigh<=-25 && r.pctFromLow>=8 && r.rs1m>r.rs6m && r.s.facts.ma50last!=null && r.px>r.s.facts.ma50last);
+    case "temprano":  return rows.filter(giroTemprano);
     case "fund":      return rows.filter(r=> r.f && r.f.profit && r.rs>=80 && ((r.f.epsQ!=null && r.f.epsQ>=20) || (r.f.sales!=null && r.f.sales>=15)));
     case "mm200": {
       const m = rows.filter(r=> r.f && r.f.profit

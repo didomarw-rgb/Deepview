@@ -8,7 +8,7 @@ plantilla de tendencia, y genera feed.js (+ feed.json) que consume
 deepview_acciones.html.
 """
 
-import argparse, json, sys, time, math
+import argparse, json, re, sys, time, math
 import datetime as dt
 import urllib.request
 from io import StringIO
@@ -37,7 +37,27 @@ GICS_ES = {
     "Consumer Staples": "Consumo básico", "Communication Services": "Comunicaciones",
     "Industrials": "Industrial", "Energy": "Energía", "Materials": "Materiales",
     "Utilities": "Utilities", "Real Estate": "Inmobiliario",
+    # nombres ICB que usa la tabla del Nasdaq-100
+    "Technology": "Tecnología", "Telecommunications": "Comunicaciones",
+    "Basic Materials": "Materiales",
 }
+
+# Páginas donde puede estar la tabla del Nasdaq-100 (se prueban en orden)
+NDX_URLS = (
+    "https://en.wikipedia.org/wiki/List_of_NASDAQ-100_companies",
+    "https://en.wikipedia.org/wiki/Nasdaq-100",
+)
+NDX_MIN = 90  # con menos tickers damos la lectura por mala
+
+# Reserva: composición del Nasdaq-100 a 21-dic-2026, por si Wikipedia vuelve a cambiar.
+NDX_RESERVA = (
+    "ADBE AMD ABNB ALNY GOOGL GOOG AMZN AEP AMGN ADI AAPL AMAT APP ARM ASML ALAB ADSK ADP "
+    "AXON BKR BKNG AVGO CDNS CTAS CSCO CCEP CMCSA CEG CPRT CRWV COST CRWD CSX DDOG DXCM FANG "
+    "DASH EXC FAST FER FTNT GEHC GILD HONA HON IDXX INTC INTU ISRG KDP KLAC LRCX LIN LITE MAR "
+    "MRVL MELI META MCHP MU MSFT MSTR MDLZ MPWR MNST NBIS NFLX NVDA NXPI ORLY ODFL PCAR PLTR "
+    "PANW PAYX PYPL PDD PEP QCOM REGN RKLB ROP ROST SNDK STX SHOP SPCX SBUX SNPS TMUS TTWO TER "
+    "TSLA TXN TRI VRTX WMT WBD WDC WDAY XEL"
+).split()
 
 # --- IBEX 35 (símbolos Yahoo con sufijo .MC) ---
 IBEX = {
@@ -134,6 +154,46 @@ def _wiki_tables(url):
     return pd.read_html(StringIO(html))
 
 
+def _cabecera(c):
+    """Nombre de columna limpio: aplana cabeceras dobles y quita notas tipo [14]."""
+    if isinstance(c, tuple):
+        c = " ".join(dict.fromkeys(str(x) for x in c))
+    return re.sub(r"\[.*?\]", "", str(c)).strip().lower()
+
+
+def tabla_ndx(tablas):
+    """Busca la tabla de componentes y devuelve {ticker: (nombre, sector)}."""
+    for t in tablas:
+        cols = [_cabecera(c) for c in t.columns]
+        sym_i = next((i for i, c in enumerate(cols) if c in ("ticker", "symbol", "ticker symbol")), None)
+        nom_i = next((i for i, c in enumerate(cols) if "compan" in c or "security" in c), None)
+        sec_i = next((i for i, c in enumerate(cols)
+                      if ("sector" in c or "industry" in c) and "sub" not in c), None)
+        if sym_i is None or nom_i is None:
+            continue
+        res = {}
+        for fila in t.itertuples(index=False, name=None):
+            sym = re.sub(r"\[.*?\]", "", str(fila[sym_i])).replace(".", "-").strip()
+            if not re.fullmatch(r"[A-Z][A-Z-]{0,6}", sym):
+                continue
+            res[sym] = (str(fila[nom_i]).strip(), str(fila[sec_i]).strip() if sec_i is not None else "")
+        if len(res) >= NDX_MIN:
+            return res
+    return None
+
+
+def leer_ndx():
+    for url in NDX_URLS:
+        try:
+            res = tabla_ndx(_wiki_tables(url))
+            if res:
+                return res
+            print(f"  ! Nasdaq-100: no encuentro la tabla en {url}")
+        except Exception as e:
+            print(f"  ! Nasdaq-100 desde {url} falló: {e}")
+    return None
+
+
 def wiki_us():
     out = {}
     try:
@@ -145,23 +205,15 @@ def wiki_us():
     except Exception as e:
         print(f"  ! S&P 500 desde Wikipedia falló: {e}")
         return None
-    try:
-        for t in _wiki_tables("https://en.wikipedia.org/wiki/Nasdaq-100"):
-            symcol = next((c for c in t.columns if str(c) in ("Ticker", "Symbol")), None)
-            namecol = next((c for c in t.columns if "Compan" in str(c)), None)
-            seccol = next((c for c in t.columns if "Sector" in str(c) or "GICS" in str(c)), None)
-            if symcol is None or namecol is None:
-                continue
-            for _, r in t.iterrows():
-                sym = str(r[symcol]).replace(".", "-").strip()
-                if not sym or sym == "nan":
-                    continue
-                nm = str(r[namecol]).strip()
-                sec = str(r[seccol]).strip() if seccol else out.get(sym, ("", "—"))[1]
-                out[sym] = (nm, GICS_ES.get(sec, sec or "—"), "NDX")
-            break
-    except Exception as e:
-        print(f"  ! Nasdaq-100 desde Wikipedia falló: {e}")
+    ndx = leer_ndx()
+    if not ndx:
+        print("  [AVISO] Nasdaq-100: Wikipedia no se pudo leer; uso la lista de reserva.")
+        ndx = {sym: ("", "") for sym in NDX_RESERVA}
+    for sym, (nm, sec) in ndx.items():
+        prev = out.get(sym)
+        out[sym] = (nm or (prev[0] if prev else sym),
+                    prev[1] if prev else (GICS_ES.get(sec, sec) or "—"), "NDX")
+    print(f"  · Nasdaq-100: {len(ndx)} valores.")
     return out
 
 
@@ -592,9 +644,11 @@ def compute(closes, vols, universe):
     return rows, bench_out
 
 
-def write(rows, bench_out, path_js, path_json):
+def write(rows, bench_out, path_js, path_json, last_session=None):
     feed = {
         "generatedAt": dt.date.today().isoformat(),
+        "generatedUtc": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"),
+        "lastSession": last_session,
         "benchmark": BENCHMARK["label"],
         "benchmarkPrices": bench_out,
         "universeSize": len(rows),
@@ -633,7 +687,9 @@ def main():
         sys.exit(1)
 
     rows, bench = compute(closes, vols, uni)
-    write(rows, bench, a.out, a.out.replace(".js", ".json"))
+    ref = closes.get(BENCHMARK["symbol"])
+    last_session = ref.dropna().index[-1].date().isoformat() if ref is not None else None
+    write(rows, bench, a.out, a.out.replace(".js", ".json"), last_session)
 
     led = sum(1 for r in rows if r["rs"] >= 80)
     tok = sum(1 for r in rows if r["trendOK"])
