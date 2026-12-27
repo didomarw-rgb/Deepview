@@ -676,7 +676,7 @@ function getRows(){
     let va, vb;
     if(k==="dryDays10"){ va = (a.heavyDays10>=3 ? -a.heavyDays10 : (a.dryDays10||0)); vb = (b.heavyDays10>=3 ? -b.heavyDays10 : (b.dryDays10||0)); }
     else { va = k==="rank"?b.rs:a[k]; vb = k==="rank"?a.rs:b[k]; }
-    if(typeof va==="string") return sortDir*va.localeCompare(vb);
+    if(typeof va==="string") return dir*va.localeCompare(vb);
     const na=(va==null||Number.isNaN(va)), nb=(vb==null||Number.isNaN(vb));
     if(na&&nb) return 0;
     if(na) return 1;
