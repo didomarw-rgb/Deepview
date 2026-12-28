@@ -13,11 +13,6 @@ on:
     - cron: '0 21 * * 1-5'
     - cron: '0 22 * * 1-5'
   workflow_dispatch:
-    inputs:
-      prueba:
-        description: 'Mandar el aviso ahora aunque ya se haya enviado'
-        type: boolean
-        default: false
 
 jobs:
   build:
@@ -42,18 +37,10 @@ jobs:
     - name: Ejecutar Extractor de Precios
       run: python build_feed.py
 
-    - name: Aviso diario por Telegram
-      continue-on-error: true
-      env:
-        TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
-        TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
-      run: python alertas.py ${{ github.event.inputs.prueba == 'true' && '--forzar' || '' }}
-
     - name: Guardar feed.js
       run: |
         git config --global user.name "DeepView Bot"
         git config --global user.email "bot@deepview.internal"
         git add feed.js
-        if [ -f historial_avisos.json ]; then git add historial_avisos.json; fi
         git commit -m "Precios actualizados en background" || exit 0
         git push

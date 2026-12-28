@@ -1,9 +1,11 @@
 #!/usr/bin/env python3
 """
-DeepView · Aviso diario por Telegram
-====================================
+DeepView · Aviso diario por correo
+==================================
 Lee feed.json (recién generado por build_feed.py), aplica "Giro temprano" y manda
-un mensaje con lo que ha cambiado. Un solo aviso por sesión, con Wall Street cerrado.
+un aviso con lo que ha cambiado. Un solo aviso por sesión, con Wall Street cerrado.
+Publica una "issue" en el repositorio que menciona a AVISAR_A, y GitHub se la envía
+por correo. No usa contraseñas. OJO: las issues son públicas.
 
 No compra ni recomienda nada: solo dice qué mirar.
 
@@ -12,7 +14,7 @@ No compra ni recomienda nada: solo dice qué mirar.
   python alertas.py --forzar    # envía aunque ya se hubiera avisado
 """
 
-import argparse, datetime as dt, html, json, os, sys, urllib.request
+import argparse, datetime as dt, json, os, subprocess, sys
 from zoneinfo import ZoneInfo
 
 import numpy as np
@@ -25,6 +27,7 @@ DIAS_FUERA = 5          # sesiones fuera de la lista para volver a ser "nueva"
 CAIDA_MIN = -25.0       # % desde máximos de 52 semanas
 REBOTE_MIN = 5.0        # % desde mínimos de 52 semanas
 HISTORIAL = "historial_avisos.json"
+AVISAR_A = "didomarw-rgb"   # usuario de GitHub que recibe el correo
 WEB = "https://didomarw-rgb.github.io/Deepview/"
 
 
@@ -66,35 +69,42 @@ def analizar(feed, fund):
             "ndx": sum(r["idx"] == "NDX" for r in feed["rows"]), "universo": len(feed["rows"])}
 
 
+def limpio(t):
+    """Texto de fuera (nombres de empresa) sin caracteres que formen menciones o enlaces."""
+    return "".join(c for c in str(t) if c not in "@#<>[]`*_|").strip()
+
+
+def titulo(a, sesion):
+    dia = dt.date.fromisoformat(sesion).strftime("%d/%m")
+    n = len(a["nuevas"])
+    que = "ninguna nueva" if not n else f"{n} nueva{'s' if n > 1 else ''}: " + ", ".join(limpio(x["t"]) for x in a["nuevas"][:MAX_NUEVAS])
+    return f"DeepView {dia} · {que}"
+
+
 def mensaje(a, sesion):
-    e = html.escape
     fecha = dt.date.fromisoformat(sesion).strftime("%d/%m/%Y")
-    m = [f"<b>DeepView · cierre del {fecha}</b>",
-         f"Giro temprano: <b>{a['total']}</b> (sesión anterior: {a['total_ayer']})", ""]
+    m = [f"**Cierre del {fecha}** · En giro temprano hay **{a['total']}** (sesión anterior: {a['total_ayer']}).", ""]
     if a["nuevas"]:
-        m.append(f"<b>Nuevas ({len(a['nuevas'])})</b>")
+        m += ["### Nuevas", ""]
         for x in a["nuevas"][:MAX_NUEVAS]:
-            m.append(f"• <b>{e(x['t'])}</b> {e(x['n'])} · {e(x['sec'])}")
-            datos = f"   a {x['px']:g} · {x['caida']:.0f}% desde máx. · +{x['subida']:.0f}% desde mín."
-            if x["subida"] > YA_EXTENDIDA:
-                datos += " ⚠️ ya ha subido mucho"
-            m.append(datos)
+            sube = f"+{x['subida']:.0f}% desde mínimos" + (" ⚠️ ya ha subido mucho" if x["subida"] > YA_EXTENDIDA else "")
             if x["beneficio"] is None:
-                m.append("   sin datos de beneficios")
+                neg = "sin datos de beneficios"
             else:
-                v = f" · ventas {x['ventas']:+.0f}%" if x["ventas"] is not None else ""
-                m.append(f"   {'gana dinero' if x['beneficio'] else '⚠️ pierde dinero'}{v}")
+                neg = ("gana dinero" if x["beneficio"] else "⚠️ pierde dinero") + (f", ventas {x['ventas']:+.0f}%" if x["ventas"] is not None else "")
+            m.append(f"- **{limpio(x['t'])}** · {limpio(x['n'])} ({limpio(x['sec'])})<br>Precio {x['px']:g} · {x['caida']:.0f}% desde máximos · {sube}<br>{neg}")
         resto = a["nuevas"][MAX_NUEVAS:]
         if resto:
-            m.append("Otras: " + e(", ".join(x["t"] for x in resto)))
+            m += ["", "Otras nuevas: " + ", ".join(limpio(x["t"]) for x in resto)]
     else:
-        m.append("Ninguna nueva.")
+        m.append("Hoy no hay ninguna nueva.")
     if a["salen"]:
         extra = f" y {len(a['salen']) - 12} más" if len(a["salen"]) > 12 else ""
-        m += ["", "Salen: " + e(", ".join(a["salen"][:12])) + extra]
+        m += ["", "### Salen de la lista", "", ", ".join(limpio(t) for t in a["salen"][:12]) + extra]
     if a["ndx"] < 90 or a["universo"] < 550:
-        m += ["", f"⚠️ <b>Faltan datos</b>: {a['universo']} valores, {a['ndx']} del Nasdaq."]
-    m += ["", "Comprueba la fecha de resultados antes de comprar.", f'<a href="{WEB}">Abrir DeepView</a>']
+        m += ["", f"⚠️ **Faltan datos:** {a['universo']} valores, {a['ndx']} del Nasdaq."]
+    m += ["", f"[Abrir DeepView]({WEB})", "", "Es una lista para mirar, no una orden de compra. Comprueba la fecha de resultados.",
+          "", f"@{AVISAR_A}"]
     return "\n".join(m)
 
 
@@ -108,23 +118,14 @@ def sesion_cerrada(feed):
     return sesion if ny >= cierre else None
 
 
-def enviar(texto):
-    token, chat = os.environ.get("TELEGRAM_TOKEN"), os.environ.get("TELEGRAM_CHAT_ID")
-    if not token or not chat:
-        print("[AVISO] Faltan los secretos TELEGRAM_TOKEN y TELEGRAM_CHAT_ID; no envío nada.")
+def enviar(asunto, texto):
+    if not os.environ.get("GH_TOKEN"):
+        print("[AVISO] Falta GH_TOKEN; no envío nada.")
         return False
-    hora = dt.datetime.now(ZoneInfo("Europe/Madrid")).hour
-    datos = {"chat_id": chat, "text": texto, "parse_mode": "HTML", "disable_web_page_preview": True,
-             "disable_notification": hora >= 22 or hora < 7}   # de noche llega sin sonido
-    req = urllib.request.Request(f"https://api.telegram.org/bot{token}/sendMessage",
-                                 json.dumps(datos).encode(), {"Content-Type": "application/json"})
-    try:
-        with urllib.request.urlopen(req, timeout=30) as r:
-            return bool(json.load(r).get("ok"))
-    except Exception as ex:
-        # nunca se imprime la dirección: lleva la clave dentro
-        print(f"[ERROR] Telegram no aceptó el mensaje: {type(ex).__name__} {getattr(ex, 'code', '')}")
-        return False
+    r = subprocess.run(["gh", "issue", "create", "--title", asunto, "--body-file", "-"],
+                       input=texto, text=True, capture_output=True)
+    print(r.stdout.strip() or r.stderr.strip()[:300])
+    return r.returncode == 0
 
 
 def leer(ruta, defecto):
@@ -165,15 +166,20 @@ def main():
 
     r = analizar(feed, leer_fund())
     texto = mensaje(r, sesion)
-    print(texto)
+    asunto = titulo(r, sesion)
+    if a.forzar:
+        asunto = "[Prueba] " + asunto
+    print(asunto + "\n\n" + texto)
     if a.ver:
         return
-    ok = enviar(texto)
+    ok = enviar(asunto, texto)
     if sesion_cerrada(feed):     # una prueba a media sesión no se guarda
         hist[sesion] = {"enviado": ok or hist.get(sesion, {}).get("enviado", False), "total": r["total"],
                         "nuevas": {x["sym"]: x["px"] for x in r["nuevas"]}, "lista": r["precios"]}
         with open(HISTORIAL, "w", encoding="utf-8") as f:
             json.dump(hist, f, ensure_ascii=False, separators=(",", ":"), sort_keys=True)
+    if not ok:
+        sys.exit("El aviso no se ha podido publicar.")
 
 
 if __name__ == "__main__":

@@ -1,0 +1,43 @@
+name: Aviso diario por correo
+
+on:
+  schedule:
+    # De martes a sábado de madrugada: GitHub suele retrasarlo y llega por la mañana
+    - cron: '12 4 * * 2-6'
+  workflow_dispatch:
+    inputs:
+      prueba:
+        description: 'Mandar un correo de prueba aunque la sesión ya se haya avisado'
+        type: boolean
+        default: true
+
+permissions:
+  contents: write
+  issues: write
+
+jobs:
+  aviso:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+    - uses: actions/checkout@v4
+    - uses: actions/setup-python@v5
+      with:
+        python-version: '3.10'
+    - run: pip install -q -r requirements.txt
+    - name: Precios del último cierre
+      run: python build_feed.py
+    - name: Publicar el aviso
+      env:
+        GH_TOKEN: ${{ github.token }}
+        PRUEBA: ${{ inputs.prueba }}
+      run: |
+        if [ "$PRUEBA" = "true" ]; then python alertas.py --forzar; else python alertas.py; fi
+    - name: Guardar el historial
+      if: always()
+      run: |
+        git config user.name "DeepView Bot"
+        git config user.email "bot@deepview.internal"
+        git checkout -- feed.js feed.json 2>/dev/null || true
+        git add historial_avisos.json
+        git diff --cached --quiet || (git commit -m "Historial de avisos" && git pull --rebase -q && git push)
