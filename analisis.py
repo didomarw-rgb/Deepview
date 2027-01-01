@@ -65,33 +65,51 @@ def sal_ma(j,k,ma):
         if np.isnan(c[t,j]): return t,pf[t-1,j]
         if c[t,j]<ma[t,j]: return t,c[t,j]*(1-SL)
     return n-1,pf[n-1,j]
-R=[];cnt={f:F[f].sum(axis=1).values for f in F};nm=miem.sum(axis=1).values
-M50,M20=s50.values,s20.values
-for f,S in F.items():
-    S=S.values
-    nuevo=S&~(pd.DataFrame(S).shift(1,fill_value=False).rolling(5,min_periods=1).max()>0).values
-    for j in range(len(cols)):
-        lib=0
-        for i in np.flatnonzero(nuevo[:,j]):
-            if i<i0-1 or i+1>=n or np.isnan(o[i+1,j]): continue
-            k=i+1;e=o[k,j]*(1+SL);q=dict(f=f,sym=cols[j],sec=sec.get(cols[j],'?'),ent=I[k].date(),k=k,j=j,dh=dh.values[i,j],dl=dl.values[i,j],r1=r1.values[i,j],r6=r6.values[i,j],r12=rs12.values[i,j],vol=vol[i,j],cnt=cnt[f][i]/nm[i]*593,spy200=sp[i]/sp200[i]*100-100,ma200=pf[i,j]/s200.values[i,j]*100-100,ma20sube=int(M20[i,j]>M20[i-3,j]),sobre20=int(pf[i,j]>M20[i,j]))
-            for z in(20,60,120,250):
-                if k+z<n: q[f'f{z}']=pf[k+z,j]/e*100-100;q[f's{z}']=sp[k+z]/sp[i]*100-100;q[f'w{z}']=ew[k+z]/ew[i]*100-100
-            if k+60<n: q['min60']=np.nanmin(l[k:k+61,j])/e*100-100;q['max60']=np.nanmax(h[k:k+61,j])/e*100-100
-            for nom,(t,px) in dict(diego=sal_diego(j,k,e),ma50=sal_ma(j,k,M50),ma20=sal_ma(j,k,M20)).items():
-                q['r_'+nom]=px/e*100-100;q['d_'+nom]=t-k;q['s_'+nom]=sp[t]/sp[i]*100-100;q['ab_'+nom]=int(t==n-1)
-            R.append(q)
-D=pd.DataFrame(R);D.round(3).to_csv('analisis.csv',index=False);print(D.groupby('f').size())
-# cestas: todas las senales, peso igual, mantenidas 60 sesiones
-dr=P.pct_change(fill_method=None).clip(-.9,2).values;B={'SPY':pd.Series(sp,index=I).pct_change(),'universo':pd.Series(ew,index=I).pct_change()}
-for f,g in D.groupby('f'):
-    W=np.zeros_like(dr,dtype=bool)
-    for k,j in zip(g.k,g.j): W[k+1:k+61,j]=True
-    B[f]=pd.Series(np.nan_to_num(np.nanmean(np.where(W,dr,np.nan),axis=1)),index=I)
-B=pd.DataFrame(B).iloc[i0:];B.round(6).to_csv('analisis_eq.csv');E=(1+B).cumprod();a=len(E)/252
-print(pd.DataFrame({k:dict(total=(v.iloc[-1]-1)*100,anual=(v.iloc[-1]**(1/a)-1)*100,caida=(v/v.cummax()-1).min()*100) for k,v in E.items()}).round(1).to_string())
-print((((1+B).groupby(B.index.year).prod()-1)*100).round(0).to_string())
-pd.DataFrame({'rez':cnt['rezagada']/nm*593,'tem':cnt['temprano']/nm*593,'spy':sp,'ew':ew},index=I).iloc[i0:].round(4).to_csv('analisis_cnt.csv')
-for f in('rezagada',):
-    q=D[(D.f==f)].sample(2,random_state=2)
-    for _,x in q.iterrows(): print(x[['sym','ent','dh','dl','r1','r6','r_diego','d_diego']].to_dict());k,j=int(x.k),int(x.j);print(pd.DataFrame({'o':o[k-1:k+9,j],'h':h[k-1:k+9,j],'l':l[k-1:k+9,j],'c':c[k-1:k+9,j]},index=I[k-1:k+9]).round(2).to_string())
+
+M50=s50.values;M20=s20.values;p5=P0.rolling(5).min().shift(1).values;pl=Lo.shift(1).values
+def sim(j,k,e,tp=None,st=None,giro=None,ma=None,mx=250,diego=False):
+    """devuelve (dia de salida, precio). Si el mismo dia toca stop y objetivo, cuenta el stop."""
+    stop=e*(1-st/100) if st else 0;top=c[k,j];arm=False
+    for t in range(k,min(k+mx,n-1)+1):
+        if np.isnan(c[t,j]): return t,pf[t-1,j]
+        if t>k and stop and l[t,j]<=stop: return t,min(o[t,j],stop)*(1-SL)
+        if tp and t>k and h[t,j]>=e*(1+tp/100): return t,max(o[t,j],e*(1+tp/100))*(1-SL)
+        if t==k and stop and c[t,j]<=stop: return t,c[t,j]*(1-SL)
+        top=max(top,c[t,j]);arm=arm or top>=e*1.05
+        if giro=='min' and arm and t>k and c[t,j]<pl[t,j]: return t,c[t,j]*(1-SL)   # en beneficio y cierra bajo el minimo de ayer
+        if giro=='5d' and t>k+2 and c[t,j]<p5[t,j]: return t,c[t,j]*(1-SL)
+        if ma is not None and t>k+2 and c[t,j]<ma[t,j]: return t,c[t,j]*(1-SL)
+        if diego and t-k>=2 and c[t,j]>=top: stop=max(stop,min(o[t-1,j],c[t-1,j]))
+    t=min(k+mx,n-1);return t,pf[t,j]
+REG={'tu stop':dict(st=2,diego=True),'+10% / stop 2%':dict(tp=10,st=2),'+10% / stop 5%':dict(tp=10,st=5),'+10% / stop 7%':dict(tp=10,st=7),'+10% / stop 10%':dict(tp=10,st=10),'+10% / sin stop (60s)':dict(tp=10,mx=60),'+20% / stop 10%':dict(tp=20,st=10),
+'giro tras +5% / stop 5%':dict(giro='min',st=5),'giro tras +5% / stop 10%':dict(giro='min',st=10),'minimo 5 dias / stop 7%':dict(giro='5d',st=7),'SMA20':dict(ma=M20),'60 sesiones':dict(mx=60),'120 sesiones':dict(mx=120)}
+TAB=[];CUR={}
+for f in('rezagada','temprano'):
+    S=F[f].values;nuevo=S&~(pd.DataFrame(S).shift(1,fill_value=False).rolling(5,min_periods=1).max()>0).values
+    sig=[(a+1,j) for a,j in zip(*np.nonzero(nuevo)) if a>=i0-1 and a+1<n and not np.isnan(o[a+1,j])];porl={}
+    for a,j in zip(*np.nonzero(S)):
+        if a>=i0-1 and a+1<n and not np.isnan(o[a+1,j]): porl.setdefault(a+1,[]).append(j)
+    for nom,kw in REG.items():
+        rr=[];
+        for k,j in sig:
+            e=o[k,j]*(1+SL);t,px=sim(j,k,e,**kw);rr.append((px/e*100-100,t-k,sp[t]/sp[k-1]*100-100,I[k].year))
+        x=np.array(rr);memo={};tot=[];dd=[];num=[];inv=[]
+        for seed in range(15):       # cartera que rota: 5 huecos; al quedar uno libre compra al dia siguiente una candidata al azar de la lista
+            rng=np.random.default_rng(seed);cash=1.;pos=[];eq=[];m=0;iv=0
+            for t in range(i0,n):
+                lib=5-len(pos);val=cash+sum(u*pf[t-1,j] for j,u,te,pe in pos)
+                if lib and t in porl:
+                    cs=[j for j in porl[t] if all(j!=z[0] for z in pos)]
+                    for j in rng.permutation(cs)[:lib]:
+                        j=int(j);e=o[t,j]*(1+SL)
+                        if (t,j) not in memo: memo[t,j]=sim(j,t,e,**kw)
+                        te,pe=memo[t,j];w=min(val/5,cash);
+                        if w<=0: continue
+                        cash-=w*1.001;pos.append((j,w/e,te,pe));m+=1
+                for z in pos[:]:
+                    if z[2]==t: cash+=z[1]*z[3]*.999;pos.remove(z)
+                v=sum(u*pf[t,j] for j,u,te,pe in pos);eq.append(cash+v);iv+=v/(cash+v)
+            E=pd.Series(eq,index=I[i0:]);tot.append(E.iloc[-1]**(252/len(E))*100-100);dd.append((E/E.cummax()-1).min()*100);num.append(m);inv.append(iv/len(E)*100)
+            CUR.setdefault((f,nom),[]).append(E.groupby(E.index.year).last().pct_change().values*100)
+        TAB.append(dict(f=f,regla=nom,n=len(x),ac=(x[:,0]>0).mean()*100,media=x[:,0].mean(),mna=np.median(x[:,0]),vsSPY=(x[:,0]-x[:,2]).mean(),ses=x[:,1].mean(),anios=sum(x[x[:,3]==y,0].mean()>x[x[:,3]==y,2].mean() for y in range(2016,2027)),cart_anual=np.median(tot),peor=min(tot),mejor=max(tot),caida=np.median(dd),ops_anio=np.median(num)/(len(E)/252),invertido=np.median(inv)))
+T=pd.DataFrame(TAB);T.round(3).to_csv('analisis.csv',index=False);print(T.round(1).to_string());print('SPY anual',sp[-1]/sp[i0],(sp[-1]/sp[i0])**(252/(n-i0))*100-100)
