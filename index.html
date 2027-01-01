@@ -1085,8 +1085,8 @@ const EMB_COLS=[["t","Valor","l"],["r","Result."],["ent","Entrada"],["rs","RS en
 function embResumen(ops){
   const g=ops.filter(o=>o.r!=null);
   if(!g.length) return null;
-  const m=f=>g.reduce((a,o)=>a+f(o),0)/g.length;
-  return {n:g.length,win:m(o=>o.r>0?1:0)*100,r:m(o=>o.r),ses:m(o=>o.ses),diez:m(o=>o.max>=10?1:0)*100,acwi:m(o=>o.acwi||0)};
+  const m=f=>g.reduce((a,o)=>a+f(o),0)/g.length,x=g.map(o=>o.r).sort((a,b)=>a-b),h=x.length>>1;
+  return {n:g.length,win:m(o=>o.r>0?1:0)*100,r:m(o=>o.r),med:x.length%2?x[h]:(x[h-1]+x[h])/2,ses:m(o=>o.ses),diez:m(o=>o.max>=10?1:0)*100,acwi:m(o=>o.acwi||0)};
 }
 function embAviso(o){
   if(o.sal) return esc(o.mot);
@@ -1120,8 +1120,8 @@ function renderEmbudo(){
     </div>
     ${emb.est==="dentro"?"":`<div class="dv-card em-card">
       <div class="dv-card-h"><span class="t">Estadística de las que han salido${emb.anio?" · entradas de "+emb.anio:""}</span></div>
-      <div class="dv-tablewrap"><table class="dv-tbl"><thead><tr><th class="l">Grupo</th><th>Nº</th><th>Acierto</th><th>Media</th><th>Sesiones</th><th>Tocan +10%</th><th>ACWI</th></tr></thead>
-      <tbody>${grupos.map(([t,g])=>{const s=embResumen(g);return s?`<tr><td class="l">${t}</td><td>${s.n}</td><td>${s.win.toFixed(0)}%</td><td class="${chgClass(s.r)}">${pctES(s.r)}</td><td>${s.ses.toFixed(0)}</td><td>${s.diez.toFixed(0)}%</td><td class="dim">${pctES(s.acwi)}</td></tr>`:`<tr><td class="l">${t}</td><td>0</td><td colspan="5"></td></tr>`;}).join("")}</tbody></table></div>
+      <div class="dv-tablewrap"><table class="dv-tbl"><thead><tr><th class="l">Grupo</th><th>Nº</th><th>Acierto</th><th>Media</th><th>Mediana</th><th>Sesiones</th><th>Tocan +10%</th><th>ACWI</th></tr></thead>
+      <tbody>${grupos.map(([t,g])=>{const s=embResumen(g);return s?`<tr><td class="l">${t}</td><td>${s.n}</td><td>${s.win.toFixed(0)}%</td><td class="${chgClass(s.r)}">${pctES(s.r)}</td><td class="${chgClass(s.med)}">${pctES(s.med)}</td><td>${s.ses.toFixed(0)}</td><td>${s.diez.toFixed(0)}%</td><td class="dim">${pctES(s.acwi)}</td></tr>`:`<tr><td class="l">${t}</td><td>0</td><td colspan="6"></td></tr>`;}).join("")}</tbody></table></div>
     </div>`}
     <div class="dv-card em-card">
       <div class="dv-card-h"><span class="t">${emb.est==="dentro"?"Dentro del embudo":emb.est==="fuera"?"Han salido":"Todas las entradas"}</span><span class="c">${filas.length} entradas</span></div>
