@@ -1,0 +1,242 @@
+$ATVI: possibly delisted; no timezone found
+$AET: possibly delisted; no timezone found
+$ABMD: possibly delisted; no timezone found
+$ARNC: possibly delisted; no timezone found
+$AVP: possibly delisted; no timezone found
+$AGN: possibly delisted; no timezone found
+$ACE: possibly delisted; no timezone found
+$ALTR: possibly delisted; no timezone found
+$ARG: possibly delisted; no timezone found
+$ANDV: possibly delisted; no timezone found
+$ALXN: possibly delisted; no timezone found
+
+11 Failed downloads:
+['ATVI', 'AET', 'ABMD', 'ARNC', 'AVP', 'AGN', 'ACE', 'ALTR', 'ARG', 'ANDV', 'ALXN']: possibly delisted; no timezone found
+$CA: possibly delisted; no price data found  (1d 2014-06-01 -> 2027-01-01)
+$CCE: possibly delisted; no timezone found
+$CMA: possibly delisted; no price data found  (1d 2014-06-01 -> 2027-01-01)
+$BK: possibly delisted; no price data found  (1d 2014-06-01 -> 2027-01-01)
+$BMS: possibly delisted; no timezone found
+$BHGE: possibly delisted; no timezone found
+$CBG: possibly delisted; no timezone found
+$CERN: possibly delisted; no timezone found
+$COL: possibly delisted; no timezone found
+$CELG: possibly delisted; no timezone found
+$CFN: possibly delisted; no timezone found
+$BHI: possibly delisted; no timezone found
+$CHK: possibly delisted; no timezone found
+$BRCM: possibly delisted; no timezone found
+$CMCSK: possibly delisted; no timezone found
+$BXLT: possibly delisted; no timezone found
+$BCR: possibly delisted; no timezone found
+
+17 Failed downloads:
+['CA', 'CMA', 'BK']: possibly delisted; no price data found  (1d 2014-06-01 -> 2027-01-01)
+['CCE', 'BMS', 'BHGE', 'CBG', 'CERN', 'COL', 'CELG', 'CFN', 'BHI', 'CHK', 'BRCM', 'CMCSK', 'BXLT', 'BCR']: possibly delisted; no timezone found
+$CVC: possibly delisted; no timezone found
+$DRE: possibly delisted; no timezone found
+$DISH: possibly delisted; no timezone found
+$DTV: possibly delisted; no timezone found
+$DAY: possibly delisted; no timezone found
+$DNR: possibly delisted; no timezone found
+$CSC: possibly delisted; no timezone found
+$DFS: possibly delisted; no timezone found
+$DO: possibly delisted; no timezone found
+$CTXS: possibly delisted; no timezone found
+$DPS: possibly delisted; no timezone found
+$CTRA: possibly delisted; no price data found  (1d 2014-06-01 -> 2027-01-01)
+$CPGX: possibly delisted; no timezone found
+$DISCK: possibly delisted; no timezone found
+$CXO: possibly delisted; no timezone found
+$CTLT: possibly delisted; no timezone found
+$DLPH: possibly delisted; no timezone found
+$DNB: possibly delisted; no timezone found
+$COV: possibly delisted; no timezone found
+
+19 Failed downloads:
+['CVC', 'DRE', 'DISH', 'DTV', 'DAY', 'DNR', 'CSC', 'DFS', 'DO', 'CTXS', 'DPS', 'CPGX', 'DISCK', 'CXO', 'CTLT', 'DLPH', 'DNB', 'COV']: possibly delisted; no timezone found
+['CTRA']: possibly delisted; no price data found  (1d 2014-06-01 -> 2027-01-01)
+$FTR: possibly delisted; no timezone found
+$ENDP: possibly delisted; no timezone found
+$FI: possibly delisted; no price data found  (1d 2014-06-01 -> 2027-01-01)
+$EVHC: possibly delisted; no timezone found
+$ETFC: possibly delisted; no timezone found
+$GCI: possibly delisted; no price data found  (1d 2014-06-01 -> 2027-01-01)
+$FDO: possibly delisted; no timezone found
+$FL: possibly delisted; no timezone found
+$FLIR: possibly delisted; no timezone found
+$FRX: possibly delisted; no timezone found
+$GAS: possibly delisted; no timezone found
+$FRC: possibly delisted; no timezone found
+$ESV: possibly delisted; no timezone found
+$GMCR: possibly delisted; no timezone found
+$ESRX: possibly delisted; no timezone found
+$GGP: possibly delisted; no timezone found
+
+16 Failed downloads:
+['FTR', 'ENDP', 'EVHC', 'ETFC', 'FDO', 'FL', 'FLIR', 'FRX', 'GAS', 'FRC', 'ESV', 'GMCR', 'ESRX', 'GGP']: possibly delisted; no timezone found
+['FI', 'GCI']: possibly delisted; no price data found  (1d 2014-06-01 -> 2027-01-01)
+$HCBK: possibly delisted; no timezone found
+$JWN: possibly delisted; no timezone found
+$IGT: possibly delisted; no timezone found
+$HAR: possibly delisted; no timezone found
+$HBI: possibly delisted; no price data found  (1d 2014-06-01 -> 2027-01-01)
+$HES: possibly delisted; no timezone found
+$HSP: possibly delisted; no timezone found
+$K: possibly delisted; no price data found  (1d 2014-06-01 -> 2027-01-01)
+$HOLX: possibly delisted; no timezone found
+$JOY: possibly delisted; no timezone found
+$JNPR: possibly delisted; no timezone found
+$HFC: possibly delisted; no timezone found
+$HOT: possibly delisted; no timezone found
+$IPG: possibly delisted; no price data found  (1d 2014-06-01 -> 2027-01-01)
+
+14 Failed downloads:
+['HCBK', 'JWN', 'IGT', 'HAR', 'HES', 'HSP', 'HOLX', 'JOY', 'JNPR', 'HFC', 'HOT']: possibly delisted; no timezone found
+['HBI', 'K', 'IPG']: possibly delisted; no price data found  (1d 2014-06-01 -> 2027-01-01)
+$LLL: possibly delisted; no timezone found
+$MHFI: possibly delisted; no timezone found
+$MNK: possibly delisted; no timezone found
+$KSU: possibly delisted; no timezone found
+$MRO: possibly delisted; no timezone found
+$MJN: possibly delisted; no timezone found
+$LLTC: possibly delisted; no timezone found
+$LM: possibly delisted; no timezone found
+$MON: possibly delisted; no timezone found
+$KRFT: possibly delisted; no timezone found
+$LVLT: possibly delisted; no timezone found
+
+11 Failed downloads:
+['LLL', 'MHFI', 'MNK', 'KSU', 'MRO', 'MJN', 'LLTC', 'LM', 'MON', 'KRFT', 'LVLT']: possibly delisted; no timezone found
+$PDCO: possibly delisted; no timezone found
+$MXIM: possibly delisted; no timezone found
+$NBL: possibly delisted; no timezone found
+$PLL: possibly delisted; no timezone found
+$PCP: possibly delisted; no timezone found
+$PBCT: possibly delisted; no timezone found
+$PETM: possibly delisted; no timezone found
+$MWV: possibly delisted; no timezone found
+$NLSN: possibly delisted; no timezone found
+
+9 Failed downloads:
+['PDCO', 'MXIM', 'NBL', 'PLL', 'PCP', 'PBCT', 'PETM', 'MWV', 'NLSN']: possibly delisted; no timezone found
+$SRCL: possibly delisted; no timezone found
+$RDC: possibly delisted; no timezone found
+$SCG: possibly delisted; no timezone found
+$QEP: possibly delisted; no timezone found
+$PX: possibly delisted; no timezone found
+$SNI: possibly delisted; no timezone found
+$SIAL: possibly delisted; no timezone found
+$PXD: possibly delisted; no timezone found
+$SEE: possibly delisted; no price data found  (1d 2014-06-01 -> 2027-01-01)
+$RHT: possibly delisted; no timezone found
+$SIVB: possibly delisted; no timezone found
+$STJ: possibly delisted; no timezone found
+$RAI: possibly delisted; no timezone found
+$RTN: possibly delisted; no timezone found
+
+14 Failed downloads:
+['SRCL', 'RDC', 'SCG', 'QEP', 'PX', 'SNI', 'SIAL', 'PXD', 'RHT', 'SIVB', 'STJ', 'RAI', 'RTN']: possibly delisted; no timezone found
+['SEE']: possibly delisted; no price data found  (1d 2014-06-01 -> 2027-01-01)
+$TFCF: possibly delisted; no timezone found
+$TWTR: possibly delisted; no timezone found
+$TGNA: possibly delisted; no price data found  (1d 2014-06-01 -> 2027-01-01)
+$VAR: possibly delisted; no timezone found
+$TYC: possibly delisted; no timezone found
+$UA-C: possibly delisted; no timezone found
+$SWY: possibly delisted; no timezone found
+$TSO: possibly delisted; no timezone found
+$VIAB: possibly delisted; no timezone found
+$SWN: possibly delisted; no timezone found
+$TFCFA: possibly delisted; no timezone found
+$TWX: possibly delisted; no timezone found
+$TIF: possibly delisted; no timezone found
+$TSS: possibly delisted; no timezone found
+$TEG: possibly delisted; no timezone found
+$TWC: possibly delisted; no timezone found
+
+16 Failed downloads:
+['TFCF', 'TWTR', 'VAR', 'TYC', 'UA-C', 'SWY', 'TSO', 'VIAB', 'SWN', 'TFCFA', 'TWX', 'TIF', 'TSS', 'TEG', 'TWC']: possibly delisted; no timezone found
+['TGNA']: possibly delisted; no price data found  (1d 2014-06-01 -> 2027-01-01)
+$WCG: possibly delisted; no timezone found
+$XEC: possibly delisted; no timezone found
+$ZMH: possibly delisted; no timezone found
+$WBA: possibly delisted; no timezone found
+$WYN: possibly delisted; no timezone found
+$X: possibly delisted; no timezone found
+$WIN: possibly delisted; no timezone found
+$YHOO: possibly delisted; no timezone found
+$XL: possibly delisted; no timezone found
+$XLNX: possibly delisted; no timezone found
+$WAG: possibly delisted; no timezone found
+$WFM: possibly delisted; no timezone found
+
+12 Failed downloads:
+['WCG', 'XEC', 'ZMH', 'WBA', 'WYN', 'X', 'WIN', 'YHOO', 'XL', 'XLNX', 'WAG', 'WFM']: possibly delisted; no timezone found
+cambios 258 todos 775
+con datos 622 sin datos 154
+sin datos: 154 ['ABMD', 'ACE', 'AES', 'AET', 'AGN', 'ALTR', 'ALXN', 'ANDV', 'ANSS', 'ARG', 'ARNC', 'ATVI', 'AVB', 'AVP', 'BCR', 'BHGE', 'BHI', 'BK', 'BMS', 'BRCM', 'BXLT', 'CA', 'CBG', 'CCE', 'CELG', 'CERN', 'CFN', 'CHK', 'CMA', 'CMCSK', 'COL', 'COV', 'CPGX', 'CSC', 'CTLT', 'CTRA', 'CTXS', 'CVC', 'CXO', 'DAY', 'DFS', 'DISCK', 'DISH', 'DLPH', 'DNB', 'DNR', 'DO', 'DPS', 'DRE', 'DTV', 'EA', 'ENDP', 'EQR', 'ESRX', 'ESV', 'ETFC', 'EVHC', 'FDO', 'FI', 'FL', 'FLIR', 'FRC', 'FRX', 'FTR', 'GAS', 'GCI', 'GGP', 'GMCR', 'HAR', 'HBI', 'HCBK', 'HES', 'HFC', 'HOLX', 'HOT', 'HSP', 'IGT', 'IPG', 'JNPR', 'JOY', 'JWN', 'K', 'KRFT', 'KSU', 'KVUE', 'LEG', 'LLL', 'LLTC', 'LM', 'LO', 'LVLT', 'MHFI', 'MJN', 'MKTX', 'MNK', 'MON', 'MRO', 'MWV', 'MXIM', 'NBL', 'NLSN', 'OGN', 'PBCT', 'PCP', 'PDCO', 'PETM', 'PLL', 'PSKY', 'PX', 'PXD', 'QEP', 'QRVO', 'RAI', 'RDC', 'RHT', 'RTN', 'SATS', 'SCG', 'SEE', 'SIAL', 'SIVB', 'SNI', 'SRCL', 'STJ', 'SWN', 'SWY', 'TECH', 'TEG', 'TFCF', 'TFCFA', 'TGNA', 'TIF', 'TSO', 'TSS', 'TWC', 'TWTR', 'TWX', 'TYC', 'UA-C', 'VAR', 'VIAB', 'WAG', 'WBA', 'WBD', 'WCG', 'WFM', 'WIN', 'WYN', 'X', 'XEC', 'XL', 'XLNX', 'YHOO', 'ZMH']
+miembros con datos por año {2014: 389.0, 2015: 397.0, 2016: 414.0, 2017: 427.0, 2018: 437.0, 2019: 447.0, 2020: 456.0, 2021: 462.0, 2022: 468.0, 2023: 474.0, 2024: 478.0, 2025: 485.0, 2026: 495.0}
+valores con setup 249
+con fechas de resultados 249 primera mediana 2012.0
+                    var tipo     n     ac      r    mna      R    spy     pf  an
+0      mitad 2R + EMA21    A   569  0.223 -0.335 -1.286  0.047  0.263  0.801   4
+1      mitad 2R + EMA21    B   637  0.316 -0.128 -3.243 -0.015  0.711  0.959   5
+2      mitad 2R + EMA21    C  1757  0.321  0.260 -2.013  0.037  0.536  1.094   7
+3      mitad 2R + EMA10    A   605  0.223 -0.619 -1.250 -0.024  0.201  0.626   4
+4      mitad 2R + EMA10    B   872  0.289 -0.448 -1.905 -0.076  0.426  0.812   2
+5      mitad 2R + EMA10    C  1859  0.335  0.062 -1.610  0.009  0.309  1.026   5
+6   sin parcial + EMA21    A   569  0.091 -0.209 -1.590 -0.068  0.263  0.892   4
+7   sin parcial + EMA21    B   637  0.262 -0.107 -3.359 -0.020  0.711  0.967   6
+8   sin parcial + EMA21    C  1757  0.311  0.496 -2.073  0.071  0.536  1.178   7
+9   sin parcial + EMA10    A   605  0.122 -0.802 -1.425 -0.202  0.201  0.562   4
+10  sin parcial + EMA10    B   872  0.275 -0.528 -1.965 -0.081  0.426  0.782   2
+11  sin parcial + EMA10    C  1859  0.332  0.187 -1.632  0.027  0.309  1.078   7
+12  stop max 5% + EMA21    A   569  0.227 -0.306 -1.281  0.040  0.263  0.816   4
+13  stop max 5% + EMA21    B   658  0.321 -0.039 -3.342 -0.005  0.702  0.986   5
+14  stop max 5% + EMA21    C  1793  0.323  0.187 -2.180  0.037  0.501  1.073   6
+A ops 452
+B ops 313
+A+B ops 500
+control ops 784
+         SPY     A     B   A+B  control
+total  329.3 -34.8  23.8 -30.2     -7.1
+anual   14.2  -3.8   2.0  -3.2     -0.7
+caida  -33.7 -51.7 -22.4 -46.2    -31.2
+       SPY     A     B   A+B  control
+Date                                 
+2016  14.0  -5.0  -1.0  -3.0      0.0
+2017  22.0  -2.0   1.0  -3.0     -7.0
+2018  -5.0   3.0   5.0   2.0     -6.0
+2019  31.0   0.0  -1.0  -1.0      0.0
+2020  18.0 -21.0   9.0 -16.0    -10.0
+2021  29.0 -21.0 -13.0 -20.0     -3.0
+2022 -18.0 -20.0  14.0  -6.0      9.0
+2023  26.0   4.0  -2.0  -1.0     14.0
+2024  25.0   0.0  11.0   7.0     -0.0
+2025  18.0  14.0   7.0  16.0    -12.0
+2026   7.0  13.0  -3.0  -5.0     11.0
+{'sym': 'OKTA', 'j': 423, 'tipo': 'A', 'sen': datetime.date(2026, 12, 29), 'k': 3164, 't': 3165, 'ent': datetime.date(2026, 12, 30), 'sal': datetime.date(2026, 12, 31), 'pe': 248.31807733154295, 'stop': 247.99000549316406, 'R': 0.13211758157295286, 'r': -0.23198546399137987, 'rR': -1.7559015327818563, 'ps': 247.7420154876709, 'pt': -1, 'pp': nan, 'mot': 'stop', 'ses': 1, 'rs': 99.59919839679358, 'adr': 6.340178938479426, 'volok': 1, 'fuerte': 0, 'earn': 64.0, 'sec': 'Information Technology', 'spy': -1.7466481108257215, 'num': 1}
+                 o       h       l       c     piv     e21          v        v10
+Date                                                                            
+2026-12-28  230.47  231.84  225.45  230.97  244.99  215.40  1244700.0  2756210.0
+2026-12-29  234.64  243.50  233.20  242.50  244.99  217.87  2705100.0  2465220.0
+2026-12-30  248.07  264.00  247.99  254.05  264.00  221.16  5827300.0  2504770.0
+2026-12-31  253.54  257.85  244.16  248.97  264.00  223.69  3150600.0  2857780.0
+{'sym': 'ANET', 'j': 41, 'tipo': 'A', 'sen': datetime.date(2023, 8, 22), 'k': 2323, 't': 2323, 'ent': datetime.date(2023, 8, 23), 'sal': datetime.date(2023, 8, 23), 'pe': 47.71970300478973, 'stop': 46.513248443603516, 'R': 2.5282105403403676, 'r': -0.6489144482997644, 'rR': -0.2566694655945871, 'ps': 47.41004295730591, 'pt': -1, 'pp': nan, 'mot': 'fallo', 'ses': 0, 'rs': 98.10126582278481, 'adr': 3.671191526181198, 'volok': 1, 'fuerte': 1, 'earn': 69.0, 'sec': 'Information Technology', 'spy': 1.1137812128686475, 'num': 1}
+                o      h      l      c    piv    e21           v        v10
+Date                                                                       
+2023-08-21  45.38  46.66  45.33  46.17  47.66  44.03   8606800.0  8534240.0
+2023-08-22  46.15  47.29  45.84  46.88  47.66  44.29  14522000.0  8487440.0
+2023-08-23  47.01  47.74  46.51  47.46  47.74  44.58  10072800.0  9074440.0
+2023-08-24  48.06  48.48  44.78  44.80  48.48  44.60  13534400.0  9417680.0
+{'sym': 'IBKR', 'j': 286, 'tipo': 'A', 'sen': datetime.date(2026, 6, 16), 'k': 3029, 't': 3032, 'ent': datetime.date(2026, 6, 17), 'sal': datetime.date(2026, 6, 23), 'pe': 94.57810528841301, 'stop': 93.14842702846772, 'R': 1.5116376624225356, 'r': 0.33264479248075185, 'rR': 0.2200559041031424, 'ps': 92.34796705266017, 'pt': 3030, 'pp': 97.4374618083036, 'mot': 'stop', 'ses': 3, 'rs': 91.24236252545825, 'adr': 3.7871680982733213, 'volok': 1, 'fuerte': 1, 'earn': 35.0, 'sec': 'Financials', 'spy': -1.980487211911519, 'num': 1}
+                o      h      l      c    piv    e21          v        v10
+Date                                                                      
+2026-06-15  94.41  94.46  92.36  92.50  94.46  86.12  3530200.0  5143010.0
+2026-06-16  92.75  93.79  91.75  92.84  94.46  86.73  3989500.0  4809780.0
+2026-06-17  93.26  96.48  93.15  94.82  96.48  87.47  5280100.0  4554940.0
+2026-06-18  96.53  97.54  95.03  95.73  97.54  88.22  7511200.0  4540960.0
+2026-06-22  96.52  97.57  95.77  96.55  97.57  88.98  4203000.0  4584140.0
+2026-06-23  92.44  96.32  92.07  94.43  97.57  89.47  6269300.0  4577000.0
+2026-06-24  93.44  94.99  91.90  92.53  97.57  89.75  3518800.0  4735020.0
