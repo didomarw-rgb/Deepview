@@ -1,15 +1,15 @@
 import io,re,json,sys,time,datetime as dt
 import numpy as np,pandas as pd,yfinance as yf
 import build_feed as bf, embudo as em
-T=bf._wiki_tables("https://en.wikipedia.org/wiki/List_of_S%26P_500_companies")
-act=T[0];fix=lambda s:str(s).replace('.','-').strip()
-hoy={fix(r['Symbol']) for _,r in act.iterrows()};sec={fix(r['Symbol']):r['GICS Sector'] for _,r in act.iterrows()}
-ch=next(t for t in T[1:] if any('added' in ' '.join(map(str,c)).lower() if isinstance(c,tuple) else 'added' in str(c).lower() for c in t.columns))
-ch.columns=[' '.join(dict.fromkeys(map(str,c))) if isinstance(c,tuple) else str(c) for c in ch.columns];print(list(ch.columns),len(ch))
-cd=next(c for c in ch if 'date' in c.lower());ca=next(c for c in ch if 'added' in c.lower() and 'tick' in c.lower());cr=next(c for c in ch if 'removed' in c.lower() and 'tick' in c.lower())
-ch[cd]=pd.to_datetime(ch[cd].astype(str).str.replace(r'\[.*?\]','',regex=True),errors='coerce');ch=ch.dropna(subset=[cd]).sort_values(cd,ascending=False)
-ev=[(r[cd],None if pd.isna(r[ca]) else fix(r[ca]),None if pd.isna(r[cr]) else fix(r[cr])) for _,r in ch.iterrows() if r[cd]>=pd.Timestamp('2016-01-01')]
-todos=set(hoy)|{x for _,a,r in ev for x in(a,r) if x};print('hoy',len(hoy),'cambios',len(ev),'todos',len(todos))
+import urllib.request
+def csv(n): return pd.read_csv(io.BytesIO(urllib.request.urlopen('https://raw.githubusercontent.com/fja05680/sp500/HEAD/'+n,timeout=60).read()))
+fix=lambda s:str(s).replace('.','-').strip()
+REN={'FB':'META','ANTM':'ELV','ABC':'COR','FISV':'FI','BLL':'BALL','PKI':'RVTY','CTL':'LUMN','HCP':'DOC','PEAK':'DOC','WLTW':'WTW','VIAC':'PSKY','PARA':'PSKY','CBS':'PSKY','RE':'EG','FLT':'CPAY','HRS':'LHX','UTX':'RTX','BBT':'TFC','SYMC':'GEN','NLOK':'GEN','JEC':'J','COG':'CTRA','WLP':'ELV','DISCA':'WBD','TMK':'GL','PCLN':'BKNG','COH':'TPR','KORS':'CPRI','LUK':'JEF','HCN':'WELL','FBHS':'FBIN','INFO':'INFO','MMC':'MRSH','SQ':'XYZ','WRK':'SW','DWDP':'DD','ADS':'BFH','MYL':'VTRS','GPS':'GAP','LB':'BBWI','CDAY':'DAY'}
+H=csv('S%26P%20500%20Historical%20Components.csv');H['date']=pd.to_datetime(H['date'])
+act=csv('S%26P%20500%20Current%20Components.csv');sec={fix(r['Symbol']):r['GICS Sector'] for _,r in act.iterrows()}
+H=[(d,{REN.get(fix(s),fix(s)) for s in str(x).split(',')}) for d,x in zip(H['date'],H['tickers'])]
+base=max(d for d,_ in H if d<=pd.Timestamp('2014-06-01'));H=[h for h in H if h[0]>=base]
+todos=set().union(*[s for _,s in H]);print('cambios',len(H),'todos',len(todos))
 V={};L=sorted(todos)+['SPY']
 for i in range(0,len(L),80):
     lote=L[i:i+80]
@@ -29,13 +29,11 @@ print('con datos',len(V),'sin datos',len(todos)-len([s for s in V if s!='SPY']))
 spy=V.pop('SPY')['Close'];I=pd.DatetimeIndex(spy.index).tz_localize(None).normalize();spy.index=I
 I=I[I<='2026-12-31'];spy=spy.reindex(I)
 # pertenencia punto en el tiempo
-miem=pd.DataFrame(False,index=I,columns=sorted(V));cur=set(hoy);fin=I[-1]+pd.Timedelta(days=1)
-for d,a,r in ev+[(pd.Timestamp('2014-01-01'),None,None)]:
-    m=(I>=d)&(I<fin)
-    if m.any(): miem.loc[m,[s for s in cur if s in V]]=True
-    fin=min(fin,d)
-    if a: cur.discard(a)
-    if r: cur.add(r)
+miem=pd.DataFrame(False,index=I,columns=sorted(V))
+for k,(d,S) in enumerate(H):
+    f=H[k+1][0] if k+1<len(H) else I[-1]+pd.Timedelta(days=1);m=(I>=d)&(I<f)
+    if m.any(): miem.loc[m,[s for s in S if s in V]]=True
+falta=sorted(todos-set(V));print('sin datos:',len(falta),falta)
 print('miembros con datos por año',miem.groupby(I.year).mean().sum(axis=1).round().to_dict())
 C={k:{} for k in('px','tend','adr','liq','imp','rs')}
 for s,x in V.items():
