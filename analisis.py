@@ -71,13 +71,13 @@ def sal_ma(j,k,ma):
 # --- rondas a ciegas: fecha al azar, 4 candidatas al azar de la lista, sectores distintos ---
 import base64
 V0=m('Volume').values;LS=F['rezagada'].values;SEC=[sec.get(s,'otro') for s in cols];nom={fix(r['Symbol']):r['Security'] for _,r in act.iterrows()}
-rng=np.random.default_rng(20270101);ANT,DES=330,121;RO=[];usa=set();vis=[]
+rng=np.random.default_rng(20270102);ANT,DES=330,121;RO=[];ANTES=json.load(open('analisis_ronda.json'))['r'];de=lambda x:base64.b64decode(x[::-1]).decode();usa={json.loads(de(s['x']))[0] for q in ANTES for s in q['s']};vis=[];viejas=[int(I.searchsorted(pd.Timestamp(de(q['f'])))) for q in ANTES]
 cand=[t for t in range(i0,n-DES-1) if I[t].weekday()==4];rng.shuffle(cand)
 def val(t,j): return not(np.isnan(o[t-ANT+1:t+DES+1,j]).any() or np.isnan(c[t-ANT+1:t+DES+1,j]).any())
 des=0
 for t in cand:
     if len(RO)>=14: break
-    if any(abs(t-x)<90 for x in vis): continue
+    if any(abs(t-x)<90 for x in vis) or any(abs(t-x)<20 for x in viejas): continue
     js=[j for j in np.flatnonzero(LS[t]) if cols[j] not in usa]
     ok=[j for j in js if val(t,j)];des+=len(js)-len(ok);rng.shuffle(ok);e=[];ss=set()
     for j in ok:
