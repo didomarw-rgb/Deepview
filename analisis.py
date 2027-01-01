@@ -72,7 +72,7 @@ def dias_res(i,j):
     e=E[j];k=np.searchsorted(e,np.datetime64(I[i]))
     if k>=len(e) or e[0]>np.datetime64(I[i]): return np.nan
     return (e[k]-np.datetime64(I[i]))/np.timedelta64(1,'D')
-def opera(j,i,tipo,parc=True,ma='e21',cap=.07):
+def opera(j,i,tipo,parc=True,ma='e21',cap=.07,kw_cierre=False):
     """i = dia de la senal (cierre). Devuelve operacion o None."""
     k=i+1
     if k>=n or np.isnan(a['o'][k,j]): return None
@@ -80,7 +80,10 @@ def opera(j,i,tipo,parc=True,ma='e21',cap=.07):
     if tipo=='A': niv=a['piv'][i,j]*1.0002
     elif tipo=='B': niv=h[i,j]*1.0002
     else: niv=None
-    if niv is None: ent=o[k,j]*(1+SL);stop=ent*(1-cap)
+    if tipo=='A' and kw_cierre:
+        if h[k,j]<niv or not(c[k,j]>a['piv'][i,j] and a['v'][k,j]>a['v10'][k,j] and c[k,j]>=(h[k,j]+l[k,j])/2): return None
+        ent=c[k,j]*(1+SL);stop=max(l[k,j],ent*(1-cap))
+    elif niv is None: ent=o[k,j]*(1+SL);stop=ent*(1-cap)
     else:
         if h[k,j]<niv: return None
         ent=max(o[k,j],niv)*(1+SL);stop=max(l[k,j] if tipo=='A' else min(a['lowpb'][i,j],l[k,j]),ent*(1-cap))
@@ -112,21 +115,18 @@ def corre(tipo,**kw):
             if q is None: continue
             q['num']=1+sum(1 for z in hist if i-z<=120);hist.append(i);lib=q['t'];Q.append(q)
     return pd.DataFrame(Q)
-base={x:corre(x) for x in 'ABC'}
-T=pd.concat(base.values());T.round(4).to_csv('analisis.csv',index=False)
-var=[]
-for nom,kw in(('mitad 2R + EMA21',{}),('mitad 2R + EMA10',dict(ma='e10')),('sin parcial + EMA21',dict(parc=False)),('sin parcial + EMA10',dict(parc=False,ma='e10')),('stop max 5% + EMA21',dict(cap=.05))):
-    for x in 'ABC':
-        d=base[x] if not kw else corre(x,**kw);d=d.assign(y=[z.year for z in d.ent])
-        var.append(dict(var=nom,tipo=x,n=len(d),ac=(d.r>0).mean(),r=d.r.mean(),mna=d.r.median(),R=d.rR.mean(),spy=d.spy.mean(),pf=d.r[d.r>0].sum()/-d.r[d.r<0].sum(),an=int((d.groupby('y').r.mean()>0).sum())))
-print(pd.DataFrame(var).round(3).to_string())
+
+j0=t0=None
+m=lambda D:D[~(D.earn<7)&(D.num<=2)]
+X={'A manual':corre('A'),'A cierre':corre('A',kw_cierre=True),'A cierre sin parcial':corre('A',kw_cierre=True,parc=False),'B manual':corre('B'),'control':corre('C')}
+pd.concat([d.assign(var=k) for k,d in X.items()]).round(4).to_csv('analisis.csv',index=False)
 def cartera(D,riesgo=.01,mx=5,tope=.25,coste=.002):
-    D=D.sort_values(['k','rs'],ascending=[True,False]);by={k:g for k,g in D.groupby('k')};cash=1.;pos=[];eq=[];num=0
+    by={k:g.sort_values('rs',ascending=False) for k,g in D.groupby('k')};cash=1.;pos=[];eq=[];num=0
     for t in range(i0,n):
         val=cash+sum(p['u']*a['c'][t-1,p['j']] for p in pos)
-        for _,q in (by[t].iterrows() if t in by else ()):
+        for q in (by[t].itertuples() if t in by else ()):
             if len(pos)>=mx or any(p['j']==q.j for p in pos): continue
-            w=min(tope,riesgo/(q.R/100),max(cash,0)/val)
+            w=min(tope,riesgo/(max(q.R,.5)/100),max(cash,0)/val)
             if w<.03: continue
             cash-=w*val*(1+coste/2);pos.append(dict(j=q.j,u=w*val/q.pe,q=q,m=False));num+=1
         for p in pos[:]:
@@ -135,12 +135,8 @@ def cartera(D,riesgo=.01,mx=5,tope=.25,coste=.002):
             if q.t==t: cash+=p['u']*q.ps*(1-coste/2);pos.remove(p)
         eq.append(cash+sum(p['u']*a['c'][t,p['j']] for p in pos))
     return pd.Series(eq,index=I[i0:]),num
-EQ={'SPY':spy.iloc[i0:]/spy.iloc[i0]}
-for nom,D in(('A',base['A']),('B',base['B'][base['B'].num<=2]),('A+B',pd.concat([base['A'],base['B'][base['B'].num<=2]])),('control',base['C'])):
-    e,m=cartera(D);EQ[nom]=e;print(nom,'ops',m)
-EQ=pd.DataFrame(EQ);EQ.round(5).to_csv('analisis_eq.csv');an=len(EQ)/252
+EQ={'SPY':spy.iloc[i0:]/spy.iloc[i0]};EQ2={}
+L={'A manual':m(X['A manual']),'B manual':m(X['B manual']),'A+B manual':pd.concat([m(X['A manual']),m(X['B manual'])]),'A cierre':m(X['A cierre']),'control':m(X['control'])}
+for k,D in L.items(): EQ[k],z=cartera(D);print(k,'ops',z,'de',len(D))
+EQ=pd.DataFrame(EQ);an=len(EQ)/252
 print(pd.DataFrame({k:dict(total=(v.iloc[-1]-1)*100,anual=(v.iloc[-1]**(1/an)-1)*100,caida=((v/v.cummax()-1).min())*100) for k,v in EQ.items()}).round(1).to_string())
-print((EQ.groupby(EQ.index.year).last().pct_change().fillna(EQ.groupby(EQ.index.year).last().iloc[:1]-1)*100).round(0).to_string())
-for _,q in base['A'].sample(3,random_state=1).iterrows():
-    print(q.to_dict());k,t,j=q.k,q.t,q.j
-    print(pd.DataFrame({z:a[z][k-2:min(t+2,k+12),j] for z in('o','h','l','c','piv','e21','v','v10')},index=I[k-2:min(t+2,k+12)]).round(2).to_string())
