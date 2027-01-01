@@ -66,50 +66,65 @@ def sal_ma(j,k,ma):
         if c[t,j]<ma[t,j]: return t,c[t,j]*(1-SL)
     return n-1,pf[n-1,j]
 
-M50=s50.values;M20=s20.values;p5=P0.rolling(5).min().shift(1).values;pl=Lo.shift(1).values
-def sim(j,k,e,tp=None,st=None,giro=None,ma=None,mx=250,diego=False):
-    """devuelve (dia de salida, precio). Si el mismo dia toca stop y objetivo, cuenta el stop."""
-    stop=e*(1-st/100) if st else 0;top=c[k,j];arm=False
-    for t in range(k,min(k+mx,n-1)+1):
-        if np.isnan(c[t,j]): return t,pf[t-1,j]
-        if t>k and stop and l[t,j]<=stop: return t,min(o[t,j],stop)*(1-SL)
-        if tp and t>k and h[t,j]>=e*(1+tp/100): return t,max(o[t,j],e*(1+tp/100))*(1-SL)
-        if t==k and stop and c[t,j]<=stop: return t,c[t,j]*(1-SL)
-        top=max(top,c[t,j]);arm=arm or top>=e*1.05
-        if giro=='min' and arm and t>k and c[t,j]<pl[t,j]: return t,c[t,j]*(1-SL)   # en beneficio y cierra bajo el minimo de ayer
-        if giro=='5d' and t>k+2 and c[t,j]<p5[t,j]: return t,c[t,j]*(1-SL)
-        if ma is not None and t>k+2 and c[t,j]<ma[t,j]: return t,c[t,j]*(1-SL)
-        if diego and t-k>=2 and c[t,j]>=top: stop=max(stop,min(o[t-1,j],c[t-1,j]))
-    t=min(k+mx,n-1);return t,pf[t,j]
-REG={'tu stop':dict(st=2,diego=True),'+10% / stop 2%':dict(tp=10,st=2),'+10% / stop 5%':dict(tp=10,st=5),'+10% / stop 7%':dict(tp=10,st=7),'+10% / stop 10%':dict(tp=10,st=10),'+10% / sin stop (60s)':dict(tp=10,mx=60),'+20% / stop 10%':dict(tp=20,st=10),
-'giro tras +5% / stop 5%':dict(giro='min',st=5),'giro tras +5% / stop 10%':dict(giro='min',st=10),'minimo 5 dias / stop 7%':dict(giro='5d',st=7),'SMA20':dict(ma=M20),'60 sesiones':dict(mx=60),'120 sesiones':dict(mx=120)}
-TAB=[];CUR={}
-for f in('rezagada','temprano'):
-    S=F[f].values;nuevo=S&~(pd.DataFrame(S).shift(1,fill_value=False).rolling(5,min_periods=1).max()>0).values
-    sig=[(a+1,j) for a,j in zip(*np.nonzero(nuevo)) if a>=i0-1 and a+1<n and not np.isnan(o[a+1,j])];porl={}
-    for a,j in zip(*np.nonzero(S)):
-        if a>=i0-1 and a+1<n and not np.isnan(o[a+1,j]): porl.setdefault(a+1,[]).append(j)
-    for nom,kw in REG.items():
-        rr=[];
-        for k,j in sig:
-            e=o[k,j]*(1+SL);t,px=sim(j,k,e,**kw);rr.append((px/e*100-100,t-k,sp[t]/sp[k-1]*100-100,I[k].year))
-        x=np.array(rr);memo={};tot=[];dd=[];num=[];inv=[]
-        for seed in range(15):       # cartera que rota: 5 huecos; al quedar uno libre compra al dia siguiente una candidata al azar de la lista
-            rng=np.random.default_rng(seed);cash=1.;pos=[];eq=[];m=0;iv=0
-            for t in range(i0,n):
-                lib=5-len(pos);val=cash+sum(u*pf[t-1,j] for j,u,te,pe in pos)
-                if lib and t in porl:
-                    cs=[j for j in porl[t] if all(j!=z[0] for z in pos)]
-                    for j in rng.permutation(cs)[:lib]:
-                        j=int(j);e=o[t,j]*(1+SL)
-                        if (t,j) not in memo: memo[t,j]=sim(j,t,e,**kw)
-                        te,pe=memo[t,j];w=min(val/5,cash);
-                        if w<=0: continue
-                        cash-=w*1.001;pos.append((j,w/e,te,pe));m+=1
-                for z in pos[:]:
-                    if z[2]==t: cash+=z[1]*z[3]*.999;pos.remove(z)
-                v=sum(u*pf[t,j] for j,u,te,pe in pos);eq.append(cash+v);iv+=v/(cash+v)
-            E=pd.Series(eq,index=I[i0:]);tot.append(E.iloc[-1]**(252/len(E))*100-100);dd.append((E/E.cummax()-1).min()*100);num.append(m);inv.append(iv/len(E)*100)
-            CUR.setdefault((f,nom),[]).append(E.groupby(E.index.year).last().pct_change().values*100)
-        TAB.append(dict(f=f,regla=nom,n=len(x),ac=(x[:,0]>0).mean()*100,media=x[:,0].mean(),mna=np.median(x[:,0]),vsSPY=(x[:,0]-x[:,2]).mean(),ses=x[:,1].mean(),anios=sum(x[x[:,3]==y,0].mean()>x[x[:,3]==y,2].mean() for y in range(2016,2027)),cart_anual=np.median(tot),peor=min(tot),mejor=max(tot),caida=np.median(dd),ops_anio=np.median(num)/(len(E)/252),invertido=np.median(inv)))
-T=pd.DataFrame(TAB);T.round(3).to_csv('analisis.csv',index=False);print(T.round(1).to_string());print('SPY anual',sp[-1]/sp[i0],(sp[-1]/sp[i0])**(252/(n-i0))*100-100)
+
+# --- SEMANAL, como el Dashboard de fondos ---
+wk=I.to_period('W-FRI');ult=pd.Series(range(n),index=I).groupby(wk).last().values;pri=pd.Series(range(n),index=I).groupby(wk).first().values;nw=len(ult)
+Po=O.ffill(limit=5).values;ws=pf[ult];wo=Po[pri];W=pd.DataFrame(ws,columns=cols);ma30=W.rolling(30).mean();sube=(ma30/ma30.shift(4)-1).values*100;ma30=ma30.values
+verde=ws>wo;verde2=verde&np.vstack([np.zeros((1,len(cols)),bool),verde[:-1]]);mx13=W.shift(1).rolling(13).max().values
+vw=m('Volume').fillna(0).groupby(wk).sum();vok=(vw.values>=vw.rolling(10).mean().shift(1).values)
+DH=dh.values[ult];LST=F['rezagada'].values[ult];MI=miem.values[ult];SEC=np.array([sec.get(s,'otro') for s in cols]);w0=int(np.searchsorted(ult,i0))
+ENT={'rezagada + 2 verdes':LST&verde2,'base + rotura 13 sem':(DH<=-25)&MI&verde2&(ws>mx13)&(sube>=-1)&vok,'base + rotura (sin vol)':(DH<=-20)&MI&verde2&(ws>mx13)&(sube>=-1)}
+def sw(j,a,imp=10,s2=True,s3=True,st=None,dos=False):
+    """a = semana de entrada (apertura). Sale en la apertura de la semana siguiente a la senal."""
+    e=wo[a,j]*(1+SL);top=0;arriba=False
+    for t in range(a,nw-1):
+        x=ws[t,j]
+        if np.isnan(x) or np.isnan(wo[t+1,j]): return t,(x if not np.isnan(x) else ws[t-1,j])
+        top=max(top,x/e*100-100);roja=x<wo[t,j];fuera=False
+        if s2 and top>=imp and roja: fuera=True
+        if dos and top>=imp and roja and ws[t-1,j]<wo[t-1,j]: fuera=True
+        if s3 and arriba and x<ma30[t,j]: fuera=True
+        if s3 and not arriba and t-a>=8 and x<ma30[t,j]: fuera=True
+        if st and x<=e*(1-st/100): fuera=True
+        arriba=arriba or x>ma30[t,j]
+        if fuera: return t+1,wo[t+1,j]*(1-SL)
+    return nw-1,ws[nw-1,j]
+REG={'S2 (1a roja tras +10%) y S3':{},'S2 tras +20% y S3':dict(imp=20),'S2, S3 y stop 10%':dict(st=10),'solo S3 (MA30)':dict(s2=False),'solo S2':dict(s3=False)}
+TAX=.21
+def cart(ent,kw,seed=None,tax=False,seco=True,memo=None):
+    rng=np.random.default_rng(seed or 0);cash=1.;pos=[];eq=[];m=0;iv=0;gan=0.;G=[]
+    for t in range(w0,nw):
+        for z in pos[:]:
+            if z[3]==t:
+                r=z[1]*z[4]*.999;cash+=r;gan+=r-z[2];G.append(z[4]/z[5]*100-100);pos.remove(z)
+        val=cash+sum(z[1]*(ws[t-1,z[0]]) for z in pos)
+        cs=[j for j in np.flatnonzero(ent[t-1]) if not np.isnan(wo[t,j]) and all(z[0]!=j for z in pos)]
+        cs=list(rng.permutation(cs)) if seed is not None else sorted(cs,key=lambda j:DH[t-1,j])
+        for j in cs:
+            j=int(j)
+            if len(pos)>=5: break
+            if seco and any(SEC[z[0]]==SEC[j] for z in pos): continue
+            if (t,j) not in memo: memo[t,j]=sw(j,t,**kw)
+            te,pe=memo[t,j]
+            if te<=t: continue
+            w=min(val/5,cash);e=wo[t,j]*(1+SL)
+            if w<=val*.02: continue
+            cash-=w;pos.append([j,w*.999/e,w,te,pe,e]);m+=1
+        v=sum(z[1]*ws[t,z[0]] for z in pos)
+        if tax and (t==nw-1 or I[ult[t+1]].year!=I[ult[t]].year):
+            if gan>0: cash-=gan*TAX;gan=0.       # perdidas: se arrastran
+        eq.append(cash+v);iv+=v/(cash+v)
+    return pd.Series(eq,index=I[ult[w0:]]),m,iv/len(eq)*100,G
+TAB=[];yrs=(nw-w0)/52;an=lambda E:E.iloc[-1]**(1/yrs)*100-100;YY={}
+for en,Ee in ENT.items():
+    nue=Ee&~np.vstack([np.zeros((1,len(cols)),bool),Ee[:-1]])
+    for rn,kw in REG.items():
+        L=[]
+        for a,j in zip(*np.nonzero(nue)):
+            if a<w0-1 or a+1>=nw or np.isnan(wo[a+1,j]): continue
+            te,pe=sw(j,a+1,**kw);e=wo[a+1,j]*(1+SL);fin=pri[te] if te<nw-1 else ult[te];L.append((pe/e*100-100,te-a-1,sp[fin]/spy.values[pri[a+1]]*100-100,I[ult[a]].year))
+        x=np.array(L);memo={};C=[cart(Ee,kw,s,memo=memo) for s in range(25)];c0=cart(Ee,kw,None,memo=memo);ct=[cart(Ee,kw,s,True,memo=memo)[0] for s in range(25)]
+        A=[an(q[0]) for q in C];YY[en,rn]=pd.DataFrame([q[0].groupby(q[0].index.year).last().pct_change()*100 for q in C]).median().round(0).to_dict()
+        TAB.append(dict(ent=en,salida=rn,n=len(x),ac=(x[:,0]>0).mean()*100,media=x[:,0].mean(),mna=np.median(x[:,0]),vsSPY=(x[:,0]-x[:,2]).mean(),sem=x[:,1].mean(),anios=sum(x[x[:,3]==y,0].mean()>x[x[:,3]==y,2].mean() for y in set(x[:,3])),cart=np.median(A),p10=np.percentile(A,10),p90=np.percentile(A,90),mas_caida=an(c0[0]),neto=np.median([an(q) for q in ct]),caida=np.median([(q[0]/q[0].cummax()-1).min()*100 for q in C]),ops=np.median([q[1] for q in C])/yrs,inv=np.median([q[2] for q in C])))
+T=pd.DataFrame(TAB);T.round(3).to_csv('analisis.csv',index=False);print('TABLA');print(T.round(1).to_string());print('SPY anual',(sp[-1]/sp[i0])**(1/yrs)*100-100)
+for k,v in YY.items(): print(k,v)
