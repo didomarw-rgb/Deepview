@@ -15,7 +15,7 @@ for i in range(0,len(L),80):
     lote=L[i:i+80]
     for k in range(3):
         try:
-            df=yf.download(lote,start='2014-06-01',interval='1d',auto_adjust=True,group_by='ticker',threads=True,progress=False)
+            df=yf.download(lote,start='2009-06-01',interval='1d',auto_adjust=True,group_by='ticker',threads=True,progress=False)
             if len(df): break
         except Exception as e: print(e)
         time.sleep(3)
@@ -71,7 +71,7 @@ def sal_ma(j,k,ma):
 # --- rondas a ciegas: fecha al azar, 4 candidatas al azar de la lista, sectores distintos ---
 import base64
 V0=m('Volume').values;LS=F['rezagada'].values;SEC=[sec.get(s,'otro') for s in cols];nom={fix(r['Symbol']):r['Security'] for _,r in act.iterrows()}
-rng=np.random.default_rng(20270102);ANT,DES=330,121;RO=[];ANTES=json.load(open('analisis_ronda.json'))['r'];de=lambda x:base64.b64decode(x[::-1]).decode();usa={json.loads(de(s['x']))[0] for q in ANTES for s in q['s']};vis=[];viejas=[int(I.searchsorted(pd.Timestamp(de(q['f'])))) for q in ANTES]
+rng=np.random.default_rng(20270103);ANT,DES=330,121;RO=[];ANTES=json.load(open('vistas1.json'))['r']+json.load(open('vistas2.json'))['r'];FZ=[puesto(k).values for k in(21,126,252)];M2=spy.rolling(200).mean().values;de=lambda x:base64.b64decode(x[::-1]).decode();usa={json.loads(de(s['x']))[0] for q in ANTES for s in q['s']};vis=[];viejas=[int(I.searchsorted(pd.Timestamp(de(q['f'])))) for q in ANTES]
 cand=[t for t in range(i0,n-DES-1) if I[t].weekday()==4];rng.shuffle(cand)
 def val(t,j): return not(np.isnan(o[t-ANT+1:t+DES+1,j]).any() or np.isnan(c[t-ANT+1:t+DES+1,j]).any())
 des=0
@@ -87,6 +87,12 @@ for t in cand:
     vis.append(t);r=slice(t-ANT+1,t+DES+1);S=[]
     for j in e:
         usa.add(cols[j]);b=100/c[t,j];v=V0[r,j];f=lambda z:[round(float(q*b),2) for q in z[r,j]]
-        S.append(dict(x=base64.b64encode(json.dumps([cols[j],nom.get(cols[j],cols[j]),SEC[j]]).encode()).decode()[::-1],o=f(o),h=f(h),l=f(l),c=f(c),v=[int(round(q)) for q in np.nan_to_num(v/np.nanmean(v)*100)]))
-    RO.append(dict(f=base64.b64encode(str(I[t].date()).encode()).decode()[::-1],b=[round(float(q/sp[t]*100),2) for q in sp[t:t+DES+1]],s=S))
+        
+        W=[];ini=t-ANT+1
+        for k in range(1,195):
+            a0,a1=ini-5*k,ini-5*(k-1)
+            if a0<0 or np.isnan(c[a0:a1,j]).any() or np.isnan(o[a0,j]): break
+            W.append([round(float(q*b),2) for q in(o[a0,j],np.nanmax(h[a0:a1,j]),np.nanmin(l[a0:a1,j]),c[a1-1,j])]+[int(round(np.nan_to_num(V0[a0:a1,j]).sum()/np.nanmean(v)*100))])
+        S.append(dict(w=W[::-1],g=SEC[j],f=[[int(np.nan_to_num(z[q,j])) for q in range(t,t+DES+1)] for z in FZ],x=base64.b64encode(json.dumps([cols[j],nom.get(cols[j],cols[j]),SEC[j]]).encode()).decode()[::-1],o=f(o),h=f(h),l=f(l),c=f(c),v=[int(round(q)) for q in np.nan_to_num(v/np.nanmean(v)*100)]))
+    RO.append(dict(m=[round(float(sp[q]/M2[q]*100-100),1) for q in range(t,t+DES+1)],f=base64.b64encode(str(I[t].date()).encode()).decode()[::-1],b=[round(float(q/sp[t]*100),2) for q in sp[t:t+DES+1]],s=S))
 json.dump(dict(ant=ANT,des=DES,r=RO),open('analisis_ronda.json','w'),separators=(',',':'));print('RONDAS',len(RO),'años',sorted(I[t].year for t in vis),'descartadas por falta de datos',des)
