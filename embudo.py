@@ -81,7 +81,7 @@ def puertas(x):
                 & (c >= 0.75 * h.rolling(252, min_periods=220).max()),
         "adr": (h / l - 1).rolling(20).mean() * 100,
         "liq": (c * v).rolling(20).mean(),
-        "imp": (c / c.rolling(40).min() - 1).rolling(252, min_periods=220).max() * 100,
+        "imp": (c / c.rolling(40).min() - 1).rolling(252, min_periods=200).max() * 100,
         "rs": 0.4 * r(63) + 0.2 * r(126) + 0.2 * r(189) + 0.2 * r(252),
     })
 
