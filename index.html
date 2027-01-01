@@ -310,6 +310,23 @@
   .tv-chart{height:480px;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--panel);}
   .tv-load{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;color:var(--muted-2);font-family:var(--sans);font-size:12px;text-align:center;padding:18px;}
   .tv-load a{color:var(--gold);text-decoration:none;}
+
+  /* ---------- Pestañas y registro del embudo ---------- */
+  .dv-tabs{display:flex;gap:4px;margin-top:12px;border-bottom:1px solid var(--line);}
+  .dv-tabs button{appearance:none;border:0;border-bottom:2px solid transparent;background:transparent;color:var(--muted);font-family:var(--sans);font-size:14px;font-weight:600;padding:11px 16px;cursor:pointer;margin-bottom:-1px;}
+  .dv-tabs button:hover{color:var(--text);}
+  .dv-tabs button[aria-selected=true]{color:var(--gold);border-bottom-color:var(--gold);}
+  .dv-tabs button:focus-visible{outline:2px solid var(--gold);outline-offset:-2px;}
+  [hidden]{display:none !important;}
+  .em-bar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:14px 0;}
+  .em-bar select{background:var(--panel);border:1px solid var(--line);color:var(--text);border-radius:8px;padding:7px 10px;font-family:var(--sans);font-size:12px;}
+  .em-nums{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;}
+  .em-note{color:var(--muted);font-size:12px;margin:0 0 12px;max-width:80ch;}
+  .em-card{margin-bottom:14px;}
+  .em-card .dv-tablewrap{max-height:none;overflow-x:auto;}
+  .em-card th button{all:unset;cursor:pointer;}
+  .em-card th button:focus-visible{outline:2px solid var(--gold);}
+  .em-warn{color:var(--gold);}
 </style>
 <script type="text/javascript" src="https://s3.tradingview.com/tv.js"></script>
 </head>
@@ -340,6 +357,14 @@
     </div>
   </div>
 
+  <div class="dv-tabs" role="tablist" aria-label="Secciones">
+    <button role="tab" id="tab-ranking" aria-controls="view-ranking" aria-selected="true">Ranking</button>
+    <button role="tab" id="tab-embudo" aria-controls="view-embudo" aria-selected="false">Embudo</button>
+  </div>
+
+  <div id="view-embudo" role="tabpanel" aria-labelledby="tab-embudo" hidden></div>
+
+  <div id="view-ranking" role="tabpanel" aria-labelledby="tab-ranking">
   <div class="dv-controls">
     <div class="dv-group">
       <span class="lbl">Índice</span>
@@ -428,10 +453,12 @@
     <b>Cómo leerlo.</b> El <b>RS Rating (1–99)</b> mide cada valor contra todo el universo (percentil de momentum combinado 12/6/3/1 meses). La <b>línea RS</b> compara el valor con el benchmark: cuando marca nuevos máximos (puntos verdes) antes que el precio, suele anticipar liderazgo. La <b>Plantilla de tendencia</b> son 6 condiciones tipo Minervini; "Plantilla OK" = las 6 cumplen.<br>
     <b>Modo de datos:</b> con <code>feed.js</code> presente (generado por <code>build_feed.py</code>) los datos son reales de Yahoo Finance; sin él, se muestran datos de demostración. El RS percentil se calcula sobre el universo del feed. El nombre "DeepView" y el benchmark son configurables.
   </div>
+  </div>
 </div>
 
 <script src="feed.js" onerror="window.__noFeed=true"></script>
 <script src="fundamentals.js" onerror="window.__noFund=true"></script>
+<script src="embudo.js" onerror="window.__noEmbudo=true"></script>
 <script>
 "use strict";
 
@@ -1046,6 +1073,96 @@ document.querySelectorAll("#thead-row th").forEach(th=>{
 });
 
 renderMeta();render();
+
+/* ---------- Pestaña Embudo: registro diario de embudo.py ---------- */
+const EMB=window.DEEPVIEW_EMBUDO||null;
+const emb={est:"dentro",anio:"",k:"ent",dir:-1};
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const fechaES=s=>s?s.slice(8,10)+"/"+s.slice(5,7)+"/"+s.slice(2,4):"—";
+const pctES=v=>v==null?"—":(v>0?"+":"")+v.toFixed(1).replace(".",",")+"%";
+const EMB_COLS=[["t","Valor","l"],["r","Result."],["ent","Entrada"],["rs","RS ent."],["ses","Sesiones"],["max","Máximo"],["min","Mínimo"],["sal","Salida"],["mot","Motivo / aviso","l"],["acwi","ACWI"]];
+
+function embResumen(ops){
+  const g=ops.filter(o=>o.r!=null);
+  if(!g.length) return null;
+  const m=f=>g.reduce((a,o)=>a+f(o),0)/g.length;
+  return {n:g.length,win:m(o=>o.r>0?1:0)*100,r:m(o=>o.r),ses:m(o=>o.ses),diez:m(o=>o.max>=10?1:0)*100,acwi:m(o=>o.acwi||0)};
+}
+function embAviso(o){
+  if(o.sal) return esc(o.mot);
+  const a=[];
+  if(o.fuera) a.push(`<span class="em-warn">${o.fuera} de 5 días fuera: ${esc(o.mot)}</span>`);
+  if(o.earn){const d=Math.round((new Date(o.earn)-new Date(EMB.sesion))/864e5);if(d>=0&&d<=7)a.push(`<span class="em-warn">Resultados ${fechaES(o.earn)}</span>`);}
+  if(o.ent===EMB.sesion) a.push("Nueva");
+  return a.join(" · ");
+}
+function renderEmbudo(){
+  const v=document.getElementById("view-embudo");
+  if(!EMB||!EMB.ops){v.innerHTML='<div class="dv-empty">El registro todavía no tiene datos. Se rellena de martes a sábado por la mañana, con el cierre del día anterior.</div>';return;}
+  const anios=[...new Set(EMB.ops.map(o=>o.ent.slice(0,4)))].sort().reverse();
+  const delAnio=EMB.ops.filter(o=>!emb.anio||o.ent.startsWith(emb.anio));
+  const filas=EMB.ops.filter(o=>emb.est==="dentro"?!o.sal:(emb.est==="fuera"?!!o.sal:true)&&(!emb.anio||o.ent.startsWith(emb.anio)));
+  filas.sort((a,b)=>{const x=a[emb.k],y=b[emb.k];if(x==null||x==="")return 1;if(y==null||y==="")return -1;return (x<y?-1:x>y?1:0)*emb.dir;});
+  const hoyE=EMB.ops.filter(o=>o.ent===EMB.sesion).length,hoyS=EMB.ops.filter(o=>o.sal===EMB.sesion).length;
+  const cer=delAnio.filter(o=>o.sal&&!o.previa);
+  const grupos=[["Todas las cerradas",cer],["RS 80-89",cer.filter(o=>o.rs<90)],["RS 90-94",cer.filter(o=>o.rs>=90&&o.rs<95)],["RS 95-100",cer.filter(o=>o.rs>=95)]];
+  const seg=(k,t)=>`<button data-est="${k}" class="${emb.est===k?"on":""}" aria-pressed="${emb.est===k}">${t}</button>`;
+  v.innerHTML=`
+    <div class="em-bar">
+      <div class="dv-seg">${seg("dentro","Dentro")}${seg("fuera","Han salido")}${seg("todas","Todas")}</div>
+      <select id="em-anio" aria-label="Año de entrada" ${emb.est==="dentro"?"hidden":""}><option value="">Todos los años</option>${anios.map(a=>`<option ${a===emb.anio?"selected":""}>${a}</option>`).join("")}</select>
+    </div>
+    <div class="em-nums">
+      <span class="dv-chip">Sesión <b>${fechaES(EMB.sesion)}</b></span>
+      <span class="dv-chip lead">Dentro <b>${EMB.ops.filter(o=>!o.sal).length}</b></span>
+      <span class="dv-chip">Entran <b>${hoyE}</b></span>
+      <span class="dv-chip">Salen <b>${hoyS}</b></span>
+    </div>
+    ${emb.est==="dentro"?"":`<div class="dv-card em-card">
+      <div class="dv-card-h"><span class="t">Estadística de las que han salido${emb.anio?" · entradas de "+emb.anio:""}</span></div>
+      <div class="dv-tablewrap"><table class="dv-tbl"><thead><tr><th class="l">Grupo</th><th>Nº</th><th>Acierto</th><th>Media</th><th>Sesiones</th><th>Tocan +10%</th><th>ACWI</th></tr></thead>
+      <tbody>${grupos.map(([t,g])=>{const s=embResumen(g);return s?`<tr><td class="l">${t}</td><td>${s.n}</td><td>${s.win.toFixed(0)}%</td><td class="${chgClass(s.r)}">${pctES(s.r)}</td><td>${s.ses.toFixed(0)}</td><td>${s.diez.toFixed(0)}%</td><td class="dim">${pctES(s.acwi)}</td></tr>`:`<tr><td class="l">${t}</td><td>0</td><td colspan="5"></td></tr>`;}).join("")}</tbody></table></div>
+    </div>`}
+    <div class="dv-card em-card">
+      <div class="dv-card-h"><span class="t">${emb.est==="dentro"?"Dentro del embudo":emb.est==="fuera"?"Han salido":"Todas las entradas"}</span><span class="c">${filas.length} entradas</span></div>
+      <div class="dv-tablewrap"><table class="dv-tbl"><thead><tr>${EMB_COLS.map(c=>`<th class="${c[2]||""}" aria-sort="${emb.k===c[0]?(emb.dir<0?"descending":"ascending"):"none"}"><button data-k="${c[0]}">${c[1]}${emb.k===c[0]?(emb.dir<0?" ▼":" ▲"):""}</button></th>`).join("")}</tr></thead>
+      <tbody>${filas.map(o=>`<tr class="row" tabindex="0" data-sym="${esc(o.sym)}">
+        <td class="l"><span class="tk">${esc(o.t)}</span><span class="nm">${esc(o.n)}</span></td>
+        <td class="${chgClass(o.r||0)}">${pctES(o.r)}</td>
+        <td>${o.previa?"antes del ":""}${fechaES(o.ent)}${o.rec?" *":""}</td>
+        <td style="color:${rsColor(o.rs)}">${o.rs}</td><td>${o.ses??"—"}</td>
+        <td class="dim">${pctES(o.max)}</td><td class="dim">${pctES(o.min)}</td>
+        <td>${fechaES(o.sal)}</td><td class="l">${embAviso(o)}</td><td class="dim">${pctES(o.acwi)}</td></tr>`).join("")||'<tr><td colspan="10"><div class="dv-empty">No hay ninguna.</div></td></tr>'}</tbody></table></div>
+    </div>
+    <p class="em-note">Entra al cierre del primer día que pasa todas las puertas: plantilla de tendencia, RS ≥ 80, ADR ≥ 3,5%, liquidez ≥ 20 M e impulso ≥ 30%. Sale al cierre del 5.º día seguido sin pasarlas. Los resultados a 7 días o menos se avisan, pero no la sacan. Sin comisiones ni impuestos.</p>
+    <p class="em-note">* Reconstruida con los componentes actuales de los índices: faltan las empresas excluidas. Desde el ${fechaES(EMB.envivo)} se apunta día a día.</p>`;
+}
+document.getElementById("view-embudo").addEventListener("click",e=>{
+  const b=e.target.closest("button");
+  if(b&&b.dataset.est){emb.est=b.dataset.est;renderEmbudo();return;}
+  if(b&&b.dataset.k){if(emb.k===b.dataset.k)emb.dir*=-1;else{emb.k=b.dataset.k;emb.dir=(emb.k==="t"||emb.k==="mot")?1:-1;}renderEmbudo();return;}
+  const tr=e.target.closest("tr[data-sym]");if(tr)embAbrir(tr.dataset.sym);
+});
+document.getElementById("view-embudo").addEventListener("keydown",e=>{
+  if(e.key==="Enter"&&e.target.matches("tr[data-sym]"))embAbrir(e.target.dataset.sym);
+});
+document.getElementById("view-embudo").addEventListener("change",e=>{if(e.target.id==="em-anio"){emb.anio=e.target.value;renderEmbudo();}});
+function embAbrir(sym){
+  if(!DATA.some(r=>(r.sym||r.t)===sym))return;
+  verPestana("ranking");select(sym);
+  document.getElementById("detail-card").scrollIntoView({behavior:"smooth",block:"start"});
+}
+function verPestana(p){
+  for(const k of ["ranking","embudo"]){
+    document.getElementById("view-"+k).hidden=k!==p;
+    document.getElementById("tab-"+k).setAttribute("aria-selected",k===p);
+  }
+  if(p==="embudo")renderEmbudo();
+  try{history.replaceState(null,"",p==="embudo"?"#embudo":location.pathname+location.search);}catch(e){}
+}
+document.getElementById("tab-ranking").addEventListener("click",()=>verPestana("ranking"));
+document.getElementById("tab-embudo").addEventListener("click",()=>verPestana("embudo"));
+if(location.hash==="#embudo")verPestana("embudo");
 </script>
 </body>
 </html>

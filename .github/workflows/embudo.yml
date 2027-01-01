@@ -1,0 +1,38 @@
+name: Registro diario del embudo
+
+on:
+  schedule:
+    # De martes a sábado de madrugada, con Wall Street cerrado
+    - cron: '42 4 * * 2-6'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['embudo.py']
+
+permissions:
+  contents: write
+
+concurrency:
+  group: embudo
+  cancel-in-progress: false
+
+jobs:
+  registro:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+    - uses: actions/checkout@v4
+      with:
+        ref: main
+    - uses: actions/setup-python@v5
+      with:
+        python-version: '3.10'
+    - run: pip install -q -r requirements.txt
+    - name: Actualizar el registro
+      run: python embudo.py
+    - name: Guardar el registro
+      run: |
+        git config user.name "DeepView Bot"
+        git config user.email "bot@deepview.internal"
+        git add embudo.js
+        git diff --cached --quiet || (git commit -q -m "Registro del embudo" && git pull --rebase -q && git push)
